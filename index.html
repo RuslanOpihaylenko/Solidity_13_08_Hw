@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product</title>
+</head>
+<body>
+    <h1>Product</h1>
+    <input type="text" id="name" placeholder="Name">
+    <input type="text" id="description" placeholder="Description">
+    <input type="number" id="price" placeholder="Price">
+    <input type="text" id="imageUrl" placeholder="ImageUrl">
+    <button onClick="create_product()" id="addProduct">Add Product</button>
+    <button onClick="get_products()" id="getProducts">Get Products</button>
+
+    <br><br>
+
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Назва</th>
+                <th>Опис</th>
+                <th>Адреса акаунта</th>
+                <th>Дата створення</th>
+                <th>Картинка</th>
+            </tr>
+        </thead>
+
+        <tbody id="productsTable"></tbody>
+    </table>
+
+     <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.17.0/ethers.umd.min.js"></script>
+    <script src="./scripts/contruct_abi.js"></script>
+
+    <script>
+        const contract_address = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+
+        const create_product = async()=>{
+            
+            const provider = new ethers.BrowserProvider(window.ethereum);
+            await provider.send("eth_requestAccounts", []);
+
+            const signer = await provider.getSigner();
+
+            const contract = new ethers.Contract(contract_address, abi, signer);
+
+            const name = document.getElementById("name").value;
+            const description = document.getElementById("description").value;
+            const price = document.getElementById("price").value;
+            const imageUrl = document.getElementById("imageUrl").value;
+
+            const tx = await contract.create_product(name, description, price, imageUrl);
+
+            await tx.wait();
+            await get_products();
+        }
+
+        const get_products = async()=>{
+
+            const provider = new ethers.BrowserProvider(window.ethereum);
+            const contract = new ethers.Contract(contract_address, abi, provider);
+
+            const products = await contract.get_products();
+
+            console.log(products);
+
+            const table = document.getElementById("productsTable");
+
+            table.innerHTML = '';
+
+            products.forEach((product)=>{
+                const row = document.createElement("tr");
+
+                row.innerHTML = `
+                    <td>${product.name}</td>
+                    <td>${product.description}</td>
+                    <td>${product.account}</td>
+                    <td>${new Date(Number(product.timestamp) * 1000).toLocaleString()}</td>
+                    <td>
+                        <img 
+                            src="${product.imageUrl}" 
+                            alt="${product.name}"
+                            width="100"
+                        >
+                    </td>
+                `;
+
+                table.appendChild(row);
+            });
+        };
+    </script>
+</body>
+</html>
